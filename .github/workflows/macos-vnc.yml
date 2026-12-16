@@ -43,17 +43,7 @@ jobs:
           mkdir -p ~/.config/sunshine
 
           # Low-latency, sharp-text software encoding config
-          cat <<EOF > ~/.config/sunshine/sunshine.conf
-          origin_web_ui_allowed = wan
-          csrf_allowed_origins = https://${TS_IP}:47990
-          encoder = software
-          sw_preset = ultrafast
-          sw_tune = zerolatency
-          qp = 20
-          hevc_mode = 1
-          av1_mode = 1
-          capture = avfoundation
-          EOF
+          printf "origin_web_ui_allowed = wan\ncsrf_allowed_origins = https://${TS_IP}:47990\nencoder = software\nsw_preset = ultrafast\nsw_tune = zerolatency\nqp = 20\nhevc_mode = 1\nav1_mode = 1\ncapture = avfoundation\n" > ~/.config/sunshine/sunshine.conf
 
           sunshine --creds runner clion123
           sunshine ~/.config/sunshine/sunshine.conf &
