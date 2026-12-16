@@ -12,7 +12,6 @@ jobs:
 
       - name: Enable macOS 26 Screen Sharing (CLI Hack)
         run: |
-          sudo dscl . -passwd /Users/runner "clion123"
           sudo dseditgroup -o edit -a runner -t user com.apple.access_screensharing || true
           echo "clion123" | perl -we 'BEGIN { @k = unpack "C*", pack "H*", "1734516E8BA8C5E2FF1C39567390ADCA"}; $_ = <>; chomp; s/^(.{8}).*/$1/; @p = unpack "C*", $_; foreach (@k) { printf "%02X", $_ ^ (shift @p || 0) }; print "\n"' | sudo tee /Library/Preferences/com.apple.VNCSettings.txt > /dev/null
           sudo defaults write /Library/Preferences/com.apple.RemoteManagement VNCAlwaysStartOnConsole -bool true
@@ -33,4 +32,3 @@ jobs:
         run: |
           ngrok config add-authtoken $NGROK_AUTHTOKEN
           ngrok tcp 5900 --log=stdout
-
