@@ -1,4 +1,4 @@
-name: macOS VNC CLion
+name: macOS 26 VNC CLion
 on:
   workflow_dispatch:
 
@@ -10,18 +10,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Enable macOS Screen Sharing (VNC)
+      - name: Enable macOS 26 Screen Sharing (CLI Hack)
         run: |
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -configure -allowAccessFor -allUsers -privs -all
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -configure -clientopts -setvnclegacy -vnclegacy yes
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -configure -clientopts -setvncpw -vncpw "clion123"
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -restart -agent -console
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart -activate
+          sudo dscl . -passwd /Users/runner "clion123"
+          sudo dseditgroup -o edit -a runner -t user com.apple.access_screensharing || true
+          echo "clion123" | perl -we 'BEGIN { @k = unpack "C*", pack "H*", "1734516E8BA8C5E2FF1C39567390ADCA"}; $_ = <>; chomp; s/^(.{8}).*/$1/; @p = unpack "C*", $_; foreach (@k) { printf "%02X", $_ ^ (shift @p || 0) }; print "\n"' | sudo tee /Library/Preferences/com.apple.VNCSettings.txt > /dev/null
+          sudo defaults write /Library/Preferences/com.apple.RemoteManagement VNCAlwaysStartOnConsole -bool true
+          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist
 
-      - name: Install CLion & ngrok
+      - name: Install Virtual Monitor, CLion & ngrok
         run: |
-          brew install --cask clion
+          brew install --cask deskpad clion
           brew install ngrok
+          open -a DeskPad || true
+          sleep 3
+          open -a CLion || true
+          caffeinate -u -t 10
 
       - name: Start ngrok VNC tunnel
         env:
@@ -29,3 +33,4 @@ jobs:
         run: |
           ngrok config add-authtoken $NGROK_AUTHTOKEN
           ngrok tcp 5900 --log=stdout
+U
