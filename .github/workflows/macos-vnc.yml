@@ -10,7 +10,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Enable macOS 26 Screen Sharing (CLI Hack)
+      - name: Enable macOS 26 Screen Sharing
         run: |
           sudo dseditgroup -o edit -a runner -t user com.apple.access_screensharing || true
           echo "clion123" | perl -we 'BEGIN { @k = unpack "C*", pack "H*", "1734516E8BA8C5E2FF1C39567390ADCA"}; $_ = <>; chomp; s/^(.{8}).*/$1/; @p = unpack "C*", $_; foreach (@k) { printf "%02X", $_ ^ (shift @p || 0) }; print "\n"' | sudo tee /Library/Preferences/com.apple.VNCSettings.txt > /dev/null
@@ -19,12 +19,10 @@ jobs:
 
       - name: Install Virtual Monitor, CLion & ngrok
         run: |
-          brew install --cask deskpad clion
-          brew install ngrok
-          open -a DeskPad || true
-          sleep 3
-          open -a CLion || true
-          caffeinate -u -t 10
+          brew install --cask deskpad clion ngrok
+          sudo xattr -cr /Applications/DeskPad.app /Applications/CLion.app
+          open -g -a DeskPad &
+          open -g -a CLion &
 
       - name: Start ngrok VNC tunnel
         env:
