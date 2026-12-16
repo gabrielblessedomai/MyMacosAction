@@ -24,25 +24,32 @@ jobs:
           brew install --cask deskpad clion
           sudo xattr -cr /Applications/DeskPad.app /Applications/CLion.app
 
-      - name: Grant Screen Recording & Configure Sunshine
+      - name: Grant Screen Recording, Optimize macOS & Start Sunshine
         run: |
-          # Grant Screen Recording permission to Sunshine & Terminal
+          # Grant Screen Recording permission to Sunshine
           SUNSHINE_BIN=$(readlink -f $(which sunshine))
           sqlite3 ~/Library/Application\ Support/com.apple.TCC/TCC.db \
             "INSERT OR REPLACE INTO access VALUES('kTCCServiceScreenCapture','${SUNSHINE_BIN}',1,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,1700000000);" || true
 
-          # Open DeskPad to create an active virtual display without licensing popups
+          # Disable macOS animations & transparency to cut lag
+          defaults write com.apple.universalaccess reduceTransparency -bool true
+          defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false
+
+          # Start DeskPad virtual display
           open /Applications/DeskPad.app &
           sleep 4
 
           TS_IP=$(tailscale ip -4)
           mkdir -p ~/.config/sunshine
 
-          # Force software H.264 encoder so VideoToolbox does not hang on VM GPU
+          # Low-latency, sharp-text software encoding config
           cat <<EOF > ~/.config/sunshine/sunshine.conf
           origin_web_ui_allowed = wan
           csrf_allowed_origins = https://${TS_IP}:47990
           encoder = software
+          sw_preset = ultrafast
+          sw_tune = zerolatency
+          qp = 20
           hevc_mode = 1
           av1_mode = 1
           capture = avfoundation
