@@ -1,9 +1,9 @@
-name: macOS 15 Moonlight CLion
+name: macOS 15 CLion Browser (Projector)
 on:
   workflow_dispatch:
 
 jobs:
-  macos-moonlight:
+  macos-clion-web:
     runs-on: macos-15
     timeout-minutes: 360
     steps:
@@ -16,43 +16,35 @@ jobs:
           authkey: ${{ secrets.TS_AUTHKEY }}
           args: --ssh
 
-      - name: Install Sunshine, DeskPad & CLion
+      - name: Install CLion, GCC & Projector
         run: |
-          brew tap LizardByte/homebrew
-          brew trust lizardbyte/homebrew
-          brew install sunshine
-          brew install --cask deskpad clion
-          sudo xattr -cr /Applications/DeskPad.app /Applications/CLion.app
+          # Stop Spotlight indexing to free up RAM and CPU
+          sudo mdutil -a -i off || true
 
-      - name: Grant Screen Recording, Optimize macOS & Start Sunshine
+          brew install gcc python@3.11
+          brew install --cask clion
+          sudo xattr -cr /Applications/CLion.app
+
+          # Cap CLion heap to 2.5GB so the 7GB runner never runs out of memory
+          mkdir -p ~/Library/Application\ Support/JetBrains
+          for dir in CLion2024.3 CLion2025.1 CLion2025.2 CLion2025.3 CLion2026.1; do
+            mkdir -p ~/Library/Application\ Support/JetBrains/$dir
+            printf -- "-Xms512m\n-Xmx2560m\n" > ~/Library/Application\ Support/JetBrains/$dir/clion.vmoptions
+          done
+
+          # Install JetBrains Projector CLI
+          python3.11 -m venv ~/projector-env
+          source ~/projector-env/bin/activate
+          pip install projector-installer
+
+          # Configure CLion for Projector on port 8887
+          projector --accept-license config add CLion /Applications/CLion.app --port 8887 --hostname 0.0.0.0
+
+      - name: Start CLion in Browser
         run: |
-          # Grant Screen Recording permission to Sunshine
-          SUNSHINE_BIN=$(readlink -f $(which sunshine))
-          sqlite3 ~/Library/Application\ Support/com.apple.TCC/TCC.db \
-            "INSERT OR REPLACE INTO access VALUES('kTCCServiceScreenCapture','${SUNSHINE_BIN}',1,2,4,1,NULL,NULL,0,'UNUSED',NULL,0,1700000000);" || true
-
-          # Disable macOS animations & transparency to cut lag
-          defaults write com.apple.universalaccess reduceTransparency -bool true
-          defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false
-
-          # Start DeskPad virtual display
-          open /Applications/DeskPad.app &
-          sleep 4
-
           TS_IP=$(tailscale ip -4)
-          mkdir -p ~/.config/sunshine
-
-          # Low-latency, sharp-text software encoding config
-          printf "origin_web_ui_allowed = wan\ncsrf_allowed_origins = https://${TS_IP}:47990\nencoder = software\nsw_preset = ultrafast\nsw_tune = zerolatency\nqp = 20\nhevc_mode = 1\nav1_mode = 1\ncapture = avfoundation\n" > ~/.config/sunshine/sunshine.conf
-
-          sunshine --creds runner clion123
-          sunshine ~/.config/sunshine/sunshine.conf &
-          sleep 4
-
-          open /Applications/CLion.app &
           echo "========================================="
-          echo "TAILSCALE IP ADDRESS: ${TS_IP}"
-          echo "OPEN IN CHROME ON PHONE: https://${TS_IP}:47990"
-          echo "SUNSHINE LOGIN: runner / clion123"
+          echo "OPEN IN CHROME ON DEX: http://${TS_IP}:8887"
           echo "========================================="
-          sleep 21000
+          source ~/projector-env/bin/activate
+          projector run CLion
