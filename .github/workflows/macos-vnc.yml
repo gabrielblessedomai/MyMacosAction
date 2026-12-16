@@ -10,23 +10,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Enable macOS 26 Screen Sharing
+      - name: Install TigerVNC, Virtual Monitor, CLion & ngrok
         run: |
-          sudo sysadminctl -resetPasswordFor runner -newPassword "clion123"
-          sudo dseditgroup -o edit -a runner -t user com.apple.access_screensharing || true
-          sudo defaults write /Library/Preferences/com.apple.RemoteManagement VNCAlwaysStartOnConsole -bool true
-          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist
-
-      - name: Install Virtual Monitor, CLion & ngrok
-        run: |
-          brew install --cask deskpad clion ngrok
+          brew install tiger-vnc ngrok
+          brew install --cask deskpad clion
           sudo xattr -cr /Applications/DeskPad.app /Applications/CLion.app
           open -g -a DeskPad &
+          sleep 3
           open -g -a CLion &
+
+      - name: Start TigerVNC Server on Port 5901
+        run: |
+          mkdir -p ~/.vnc
+          echo "clion123" | vncpasswd -f > ~/.vnc/passwd
+          chmod 600 ~/.vnc/passwd
+          x0vncserver -display :0 -PasswordFile ~/.vnc/passwd -rfbport 5901 &
+          sleep 3
 
       - name: Start ngrok VNC tunnel
         env:
           NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
         run: |
           ngrok config add-authtoken $NGROK_AUTHTOKEN
-          ngrok tcp 5900 --log=stdout
+          ngrok tcp 5901 --log=stdout
