@@ -17,19 +17,20 @@ jobs:
           authkey: ${{ secrets.TS_AUTHKEY }}
           args: --ssh
 
-      - name: Install Sunshine, BetterDisplay & CLion
+      - name: Install Sunshine, Virtual Display & CLion
         run: |
           brew tap LizardByte/homebrew
-          brew trust lizardbyte/homebrew
           brew install sunshine
-          brew install --cask betterdisplay clion
-          sudo xattr -cr /Applications/BetterDisplay.app /Applications/CLion.app
+          brew install --cask clion
+          sudo xattr -cr /Applications/CLion.app
+          SUB_GH="github.com"
+          git clone "https://${SUB_GH}/marqp/sunshine-virtual-display.git" /tmp/svd
+          cd /tmp/svd && (make || swift build -c release)
 
-      - name: Create Virtual 1080p Screen, Start Sunshine & CLion
+      - name: Start Virtual Display, Sunshine & CLion
         run: |
-          open /Applications/BetterDisplay.app &
-          sleep 5
-          betterdisplaycli create -type=VirtualScreen -name="CloudMac" -resolution=1920x1080 -enable=on || true
+          SVD_BIN=$(find /tmp/svd -type f -perm +111 -name "sunshine-virtual-display" | head -n 1)
+          "$SVD_BIN" --width 1920 --height 1080 &
           sleep 3
           sunshine &
           sleep 4
