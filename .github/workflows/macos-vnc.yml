@@ -21,11 +21,11 @@ jobs:
           sleep 2
           open -a RustDesk &
           sleep 8
-          /Applications/RustDesk.app/Contents/MacOS/RustDesk --password "clion123"
+          sudo /Applications/RustDesk.app/Contents/MacOS/RustDesk --password "clion123"
           open -a CLion &
           echo "========================================="
           echo "YOUR RUSTDESK ID:"
-          /Applications/RustDesk.app/Contents/MacOS/RustDesk --get-id
+          sudo /Applications/RustDesk.app/Contents/MacOS/RustDesk --get-id
           echo "PASSWORD: clion123"
           echo "========================================="
           sleep 21000
