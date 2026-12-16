@@ -1,33 +1,32 @@
-name: macOS 26 VNC CLion
+name: macOS 26 RustDesk CLion
 on:
   workflow_dispatch:
 
 jobs:
-  macos-vnc:
+  macos-rustdesk:
     runs-on: macos-latest
     timeout-minutes: 360
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set Password & Enable macOS 26 Screen Sharing
+      - name: Install RustDesk, Virtual Monitor & CLion
         run: |
-          printf "clion123\nclion123\n" | sudo passwd runner
-          sudo dseditgroup -o edit -a runner -t user com.apple.access_screensharing || true
-          sudo defaults write /Library/Preferences/com.apple.RemoteManagement VNCAlwaysStartOnConsole -bool true
-          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist
-
-      - name: Install Virtual Monitor, CLion & ngrok
-        run: |
-          brew install --cask deskpad clion ngrok
-          sudo xattr -cr /Applications/DeskPad.app /Applications/CLion.app
+          brew install --cask rustdesk deskpad clion
+          sudo xattr -cr /Applications/RustDesk.app /Applications/DeskPad.app /Applications/CLion.app
           open -g -a DeskPad &
-          sleep 3
+          sleep 2
           open -g -a CLion &
 
-      - name: Start ngrok VNC tunnel
-        env:
-          NGROK_AUTHTOKEN: ${{ secrets.NGROK_AUTHTOKEN }}
+      - name: Start RustDesk & Print Connection ID
         run: |
-          ngrok config add-authtoken $NGROK_AUTHTOKEN
-          ngrok tcp 5900 --log=stdout
+          sudo /Applications/RustDesk.app/Contents/MacOS/RustDesk --install-service || true
+          sleep 3
+          /Applications/RustDesk.app/Contents/MacOS/RustDesk --password "clion123"
+          sleep 3
+          echo "========================================="
+          echo "YOUR RUSTDESK ID:"
+          /Applications/RustDesk.app/Contents/MacOS/RustDesk --get-id
+          echo "PASSWORD: clion123"
+          echo "========================================="
+          sleep 21000
