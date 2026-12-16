@@ -32,10 +32,23 @@ jobs:
             printf -- "-Xms512m\n-Xmx2560m\n" > ~/Library/Application\ Support/JetBrains/$dir/clion.vmoptions
           done
 
-          # Install JetBrains Projector CLI
+          # Install JetBrains Projector CLI & setuptools
           python3.11 -m venv ~/projector-env
           source ~/projector-env/bin/activate
-          pip install projector-installer
+          pip install projector-installer setuptools
+
+          # Patch Python 3.11 mutable default dataclass error in products.py
+          python3 -c '
+          import pathlib, re, projector_installer
+          p = pathlib.Path(projector_installer.__file__).parent / "products.py"
+          txt = p.read_text()
+          txt = "from dataclasses import field\n" + re.sub(
+              r"ver:\s*LooseVersion\s*=\s*(LooseVersion\([^)]+\))",
+              r"ver: LooseVersion = field(default_factory=lambda: \1)",
+              txt
+          )
+          p.write_text(txt)
+          '
 
           # Configure CLion for Projector on port 8887
           projector --accept-license config add CLion /Applications/CLion.app --port 8887 --hostname 0.0.0.0
