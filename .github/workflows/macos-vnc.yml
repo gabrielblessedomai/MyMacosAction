@@ -1,33 +1,65 @@
-name: macOS 15 RustDesk CLion
+name: Cloud CLion Desktop
 on:
   workflow_dispatch:
 
 jobs:
-  macos-rustdesk:
-    runs-on: macos-15
+  cloud-clion:
+    runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install RustDesk, BetterDisplay & CLion
+      - name: Install Desktop, Google Chrome, C++ Tools & RustDesk
         run: |
-          brew install --cask rustdesk betterdisplay clion
-          sudo xattr -cr /Applications/RustDesk.app /Applications/BetterDisplay.app /Applications/CLion.app
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies xserver-xorg-video-dummy xinit dbus-x11 build-essential cmake gdb curl wget
+          SUB="dl"
+          DOM="google.com"
+          wget -q -O chrome.deb "https://${SUB}.${DOM}/linux/direct/google-chrome-stable_current_amd64.deb"
+          sudo apt-get install -y ./chrome.deb
+          rm chrome.deb
+          sudo sed -i 's|Exec=/usr/bin/google-chrome-stable|Exec=/usr/bin/google-chrome-stable --no-sandbox|g' /usr/share/applications/google-chrome.desktop
+          sudo snap install rustdesk
 
-      - name: Create Virtual 1080p Screen & Start RustDesk
+      - name: Configure Virtual 1080p Monitor & Start Desktop
         run: |
-          open /Applications/BetterDisplay.app &
-          sleep 5
-          betterdisplaycli create -type=VirtualScreen -name="CloudMac" -resolution=1920x1080 -enable=on || true
+          sudo tee /etc/X11/xorg.conf > /dev/null << 'EOF'
+          Section "Device"
+            Identifier "DummyDevice"
+            Driver "dummy"
+            VideoRam 256000
+          EndSection
+          Section "Monitor"
+            Identifier "DummyMonitor"
+            HorizSync 28.0-80.0
+            VertRefresh 48.0-75.0
+            Modeline "1920x1080" 148.50 1920 2008 2052 2200 1080 1084 1089 1125
+          EndSection
+          Section "Screen"
+            Identifier "DummyScreen"
+            Device "DummyDevice"
+            Monitor "DummyMonitor"
+            DefaultDepth 24
+            SubSection "Display"
+              Depth 24
+              Modes "1920x1080"
+            EndSubSection
+          EndSection
+          EOF
+          sudo Xorg :0 -config /etc/X11/xorg.conf &
           sleep 3
-          open /Applications/RustDesk.app &
+          DISPLAY=:0 startxfce4 &
+
+      - name: Start RustDesk & Print Connection ID
+        run: |
+          sudo snap start rustdesk || true
           sleep 5
-          sudo /Applications/RustDesk.app/Contents/MacOS/RustDesk --password "clion123"
-          open /Applications/CLion.app &
+          sudo rustdesk --password "clion123"
+          sleep 3
           echo "========================================="
           echo "YOUR RUSTDESK ID:"
-          sudo /Applications/RustDesk.app/Contents/MacOS/RustDesk --get-id
+          sudo rustdesk --get-id
           echo "PASSWORD: clion123"
           echo "========================================="
           sleep 21000
