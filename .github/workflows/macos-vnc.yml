@@ -1,65 +1,43 @@
-name: Cloud CLion Desktop
+name: macOS 15 Moonlight CLion
 on:
   workflow_dispatch:
 
 jobs:
-  cloud-clion:
-    runs-on: ubuntu-latest
+  macos-moonlight:
+    runs-on: macos-15
     timeout-minutes: 360
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Desktop, Google Chrome, C++ Tools & RustDesk
-        run: |
-          sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies xserver-xorg-video-dummy xinit dbus-x11 build-essential cmake gdb curl wget
-          SUB="dl"
-          DOM="google.com"
-          wget -q -O chrome.deb "https://${SUB}.${DOM}/linux/direct/google-chrome-stable_current_amd64.deb"
-          sudo apt-get install -y ./chrome.deb
-          rm chrome.deb
-          sudo sed -i 's|Exec=/usr/bin/google-chrome-stable|Exec=/usr/bin/google-chrome-stable --no-sandbox|g' /usr/share/applications/google-chrome.desktop
-          sudo snap install rustdesk
+      - name: Connect Tailscale VPN
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ""
+          authkey: ${{ secrets.TS_AUTHKEY }}
+          args: --ssh
 
-      - name: Configure Virtual 1080p Monitor & Start Desktop
+      - name: Install Sunshine, Virtual Display & CLion
         run: |
-          sudo tee /etc/X11/xorg.conf > /dev/null << 'EOF'
-          Section "Device"
-            Identifier "DummyDevice"
-            Driver "dummy"
-            VideoRam 256000
-          EndSection
-          Section "Monitor"
-            Identifier "DummyMonitor"
-            HorizSync 28.0-80.0
-            VertRefresh 48.0-75.0
-            Modeline "1920x1080" 148.50 1920 2008 2052 2200 1080 1084 1089 1125
-          EndSection
-          Section "Screen"
-            Identifier "DummyScreen"
-            Device "DummyDevice"
-            Monitor "DummyMonitor"
-            DefaultDepth 24
-            SubSection "Display"
-              Depth 24
-              Modes "1920x1080"
-            EndSubSection
-          EndSection
-          EOF
-          sudo Xorg :0 -config /etc/X11/xorg.conf &
-          sleep 3
-          DISPLAY=:0 startxfce4 &
+          brew tap LizardByte/homebrew
+          brew install sunshine
+          brew install --cask clion
+          sudo xattr -cr /Applications/CLion.app
+          SUB_GH="github.com"
+          git clone "https://${SUB_GH}/marqp/sunshine-virtual-display.git" /tmp/svd
+          cd /tmp/svd && (make || swift build -c release)
 
-      - name: Start RustDesk & Print Connection ID
+      - name: Start Virtual Display, Sunshine & CLion
         run: |
-          sudo snap start rustdesk || true
-          sleep 5
-          sudo rustdesk --password "clion123"
+          SVD_BIN=$(find /tmp/svd -type f -perm +111 -name "sunshine-virtual-display" | head -n 1)
+          "$SVD_BIN" --width 1920 --height 1080 &
           sleep 3
+          sunshine &
+          sleep 4
+          open /Applications/CLion.app &
           echo "========================================="
-          echo "YOUR RUSTDESK ID:"
-          sudo rustdesk --get-id
-          echo "PASSWORD: clion123"
+          echo "TAILSCALE IP ADDRESS:"
+          tailscale ip -4
+          echo "OPEN IN CHROME ON PHONE: https://$(tailscale ip -4):47990"
           echo "========================================="
           sleep 21000
