@@ -20,6 +20,7 @@ jobs:
       - name: Install Sunshine, Virtual Display & CLion
         run: |
           brew tap LizardByte/homebrew
+          brew trust lizardbyte/homebrew
           brew install sunshine
           brew install --cask clion
           sudo xattr -cr /Applications/CLion.app
