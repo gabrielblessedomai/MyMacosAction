@@ -17,27 +17,31 @@ jobs:
           authkey: ${{ secrets.TS_AUTHKEY }}
           args: --ssh
 
-      - name: Install Sunshine, Virtual Display & CLion
+      - name: Install Sunshine, BetterDisplay & CLion
         run: |
           brew tap LizardByte/homebrew
+          brew trust lizardbyte/homebrew
           brew install sunshine
-          brew install --cask clion
-          sudo xattr -cr /Applications/CLion.app
-          SUB_GH="github.com"
-          git clone "https://${SUB_GH}/marqp/sunshine-virtual-display.git" /tmp/svd
-          cd /tmp/svd && (make || swift build -c release)
+          brew install --cask betterdisplay clion
+          sudo xattr -cr /Applications/BetterDisplay.app /Applications/CLion.app
 
-      - name: Start Virtual Display, Sunshine & CLion
+      - name: Create Virtual 1080p Screen, Start Sunshine & CLion
         run: |
-          SVD_BIN=$(find /tmp/svd -type f -perm +111 -name "sunshine-virtual-display" | head -n 1)
-          "$SVD_BIN" --width 1920 --height 1080 &
+          open /Applications/BetterDisplay.app &
+          sleep 5
+          betterdisplaycli create -type=VirtualScreen -name="CloudMac" -resolution=1920x1080 -enable=on || true
           sleep 3
-          sunshine &
+          TS_IP=$(tailscale ip -4)
+          mkdir -p ~/.config/sunshine
+          printf "origin_web_ui_allowed = wan\ncsrf_allowed_origins = https://${TS_IP}:47990\n" > ~/.config/sunshine/sunshine.conf
+          sunshine --creds runner clion123
+          sunshine ~/.config/sunshine/sunshine.conf &
           sleep 4
           open /Applications/CLion.app &
           echo "========================================="
-          echo "TAILSCALE IP ADDRESS:"
-          tailscale ip -4
-          echo "OPEN IN CHROME ON PHONE: https://$(tailscale ip -4):47990"
+          echo "TAILSCALE IP ADDRESS: ${TS_IP}"
+          echo "OPEN IN CHROME ON PHONE: https://${TS_IP}:47990"
+          echo "SUNSHINE LOGIN: runner / clion123"
           echo "========================================="
           sleep 21000
+8
