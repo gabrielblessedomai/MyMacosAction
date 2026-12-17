@@ -24,11 +24,23 @@ jobs:
           brew install gcc python@3.11
           brew install --cask clion
 
-          # Resolve exact CLion.app/Contents path on macOS
           CLION_APP=$(ls -d /Applications/CLion*.app | head -n 1)
           sudo xattr -cr "$CLION_APP"
           CLION_PATH="${CLION_APP}/Contents"
-          echo "Using IDE path: $CLION_PATH"
+
+          # Create clion.sh shim so projector-installer accepts the macOS .app bundle
+          cat << 'EOF' > "${CLION_PATH}/bin/clion.sh"
+          #!/bin/bash
+          DIR="$(cd "$(dirname "$0")/.." && pwd)"
+          CLASSPATH=$(find "$DIR/lib" -name "*.jar" | tr '\n' ':')
+          exec "$DIR/jbr/Contents/Home/bin/java" \
+            -classpath "$CLASSPATH" \
+            ${VM_OPTIONS} \
+            -Didea.platform.prefix=CLion \
+            -Didea.paths.selector=CLion2026.1 \
+            com.intellij.idea.Main "$@"
+          EOF
+          chmod +x "${CLION_PATH}/bin/clion.sh"
 
           # Cap CLion heap to 2.5GB so the 7GB runner never runs out of memory
           mkdir -p ~/Library/Application\ Support/JetBrains
@@ -55,7 +67,7 @@ jobs:
           p.write_text(txt)
           '
 
-          # Configure CLion for Projector on port 8887 (1 = User-installed, then Contents path)
+          # Configure CLion for Projector on port 8887
           printf "1\n%s\n" "$CLION_PATH" | projector --accept-license config add CLion --port 8887 --hostname 0.0.0.0 --use-separate-config --force
 
       - name: Start CLion in Browser
