@@ -50,8 +50,8 @@ jobs:
           p.write_text(txt)
           '
 
-          # Configure CLion for Projector on port 8887 (auto-select option 1: User-installed)
-          printf "1\n" | projector --accept-license config add CLion /Applications/CLion.app --port 8887 --hostname 0.0.0.0 --force
+          # Configure CLion for Projector on port 8887 (1 = User-installed, then IDE path)
+          printf "1\n/Applications/CLion.app\n" | projector --accept-license config add CLion --port 8887 --hostname 0.0.0.0 --use-separate-config --force
 
       - name: Start CLion in Browser
         run: |
