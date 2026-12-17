@@ -28,7 +28,7 @@ jobs:
           sudo xattr -cr "$CLION_APP"
           CLION_PATH="${CLION_APP}/Contents"
 
-          # Create clion.sh shim so projector-installer accepts the macOS .app bundle
+          # Create clion.sh launcher inside Contents/bin
           cat << 'EOF' > "${CLION_PATH}/bin/clion.sh"
           #!/bin/bash
           DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -67,8 +67,17 @@ jobs:
           p.write_text(txt)
           '
 
-          # Configure CLion for Projector on port 8887
-          printf "1\n%s\n" "$CLION_PATH" | projector --accept-license config add CLion --port 8887 --hostname 0.0.0.0 --use-separate-config --force
+          # Write Projector config.ini directly (bypasses projector config add validation)
+          mkdir -p ~/.projector/configs/CLion
+          cat << EOF > ~/.projector/configs/CLion/config.ini
+          [IDE]
+          path = ${CLION_PATH}
+          use_separate_config = True
+
+          [PROJECTOR]
+          port = 8887
+          hostname = 0.0.0.0
+          EOF
 
       - name: Start CLion in Browser
         run: |
@@ -77,4 +86,4 @@ jobs:
           echo "OPEN IN CHROME ON DEX: http://${TS_IP}:8887"
           echo "========================================="
           source ~/projector-env/bin/activate
-          projector run CLion
+          projector --accept-license run CLion
